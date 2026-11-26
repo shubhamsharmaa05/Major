@@ -218,7 +218,11 @@ def test_graph_exploration_endpoints(synthetic_index):
 def test_evaluation_summary_handles_empty_csvs(tmp_path, monkeypatch, synthetic_index):
     res_dir = tmp_path / "results"
     res_dir.mkdir(parents=True)
-    (res_dir / "stats_test.csv").write_text("\n", encoding="utf-8")
+    (res_dir / "stats_test.csv").write_text(
+        "comparison,metric,n,mean_a,mean_b,test,note,p_raw\n"
+        "baseline vs graph_fallback,faithfulness,5,0.8,0.9,Wilcoxon,,0.25\n",
+        encoding="utf-8",
+    )
     (res_dir / "main_test.csv").write_text("system,n,correctness\n", encoding="utf-8")
     (res_dir / "main_all.csv").write_text("system,n,correctness\nbaseline,3,0.667\n", encoding="utf-8")
     monkeypatch.setenv("GRAPHRAG_DIR", str(tmp_path))
@@ -228,6 +232,7 @@ def test_evaluation_summary_handles_empty_csvs(tmp_path, monkeypatch, synthetic_
         assert resp.status_code == 200
         data = resp.json()
         assert data["evaluation_available"] is True
-        assert data["stats_test"] is None
+        assert len(data["stats_test"]) == 1
+        assert data["stats_test"][0]["note"] is None
         assert data["main_test"] is None
         assert len(data["main_all"]) == 1

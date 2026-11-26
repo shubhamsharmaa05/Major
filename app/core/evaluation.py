@@ -363,6 +363,11 @@ def load_research_artifacts() -> dict:
         except Exception:
             graph_stats = None
 
+    def _sanitize_val(v):
+        if isinstance(v, float) and (np.isnan(v) or np.isinf(v)):
+            return None
+        return v
+
     def _read_csv_records(filename: str):
         p = res_dir / filename
         if not p.exists() or p.stat().st_size == 0:
@@ -373,7 +378,8 @@ def load_research_artifacts() -> dict:
             return None
         if df.empty:
             return None
-        return df.where(_pd.notnull(df), None).to_dict(orient="records")
+        df_obj = df.astype(object).where(_pd.notnull(df), None)
+        return [{k: _sanitize_val(v) for k, v in row.items()} for row in df_obj.to_dict(orient="records")]
 
     per_question = _read_csv_records("per_question.csv")
     if per_question:
