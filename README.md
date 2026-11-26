@@ -399,3 +399,31 @@ pytest tests -v
 - **Mock LLM Mode**: Returns `answer: null` and retrieval evidence only; it never invents generated answers.
 - **200-Question Graph Scope**: `working_set.json` indexes 200 HotpotQA questions (`1,978` paragraphs, `17,174` nodes); questions outside those entities trigger `graph_production` fallback to Vector RAG.
 - **Subgraph Rendering Cap**: Page 4 limits displayed nodes (`10–120`, `1–3` hops) to keep PyVis interactive rendering fast.
+
+---
+
+## 13. Cloud Deployment (Hugging Face Spaces Backend + Streamlit Cloud UI)
+
+Because the backend loads PyTorch, `all-MiniLM-L6-v2`, spaCy, and `index.pkl`, deploy the FastAPI backend to **Hugging Face Spaces (Docker, 16 GB Free RAM)** and host the frontend on **Streamlit Community Cloud**:
+
+### Part 1: Deploy Backend on Hugging Face Spaces (Docker)
+1. Create a new Space at `https://huggingface.co/new-space` with **SDK = Docker** (Blank template, CPU Basic 16 GB RAM Free).
+2. Connect/push this repository (`Dockerfile`, `scripts/bootstrap_and_run.py`, `app/`, `graphrag_full.py`, `requirements.txt`) to the Space.
+3. *(Optional)* In Space **Settings → Variables & Secrets**, add `GEMINI_API_KEY` (and `LLM_MODE=gemini`) if you want LLM answer generation instead of mock mode; optionally set `AUTO_MOCK_REPORT=1` to auto-generate mock retrieval evaluation CSVs on first boot.
+4. On first startup, `scripts/bootstrap_and_run.py` automatically downloads HotpotQA validation data, builds `index.pkl`, and starts FastAPI on port `7860`.
+5. Copy your Space URL (e.g., `https://<your-hf-user>-<space-name>.hf.space`) and verify `https://<your-hf-user>-<space-name>.hf.space/health`.
+
+### Part 2: Deploy Dashboard on Streamlit Community Cloud
+1. Open `https://share.streamlit.io` → **Create app** → **Deploy a public app from GitHub**.
+2. Set:
+   - **Repository**: `shubhamsharmaa05/Major`
+   - **Branch**: `feature/software-platform`
+   - **Main file path**: `app/dashboard/Home.py`
+3. Under **Advanced settings**:
+   - **Python version**: `3.12`
+   - **Secrets**:
+     ```toml
+     GRAPHRAG_API_URL = "https://<your-hf-user>-<space-name>.hf.space"
+     ```
+4. Click **Deploy!**
+

@@ -1,0 +1,10 @@
+venv/
+graphrag_work/
+hotpot_dev_distractor_v1.json
+*.pkl
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.git/
+tests/

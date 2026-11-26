@@ -7,11 +7,21 @@ from typing import Any
 import requests
 import streamlit as st
 
-DEFAULT_API_URL = os.environ.get("GRAPHRAG_API_URL", "http://127.0.0.1:8000")
+def _resolve_default_api_url() -> str:
+    env_url = os.environ.get("GRAPHRAG_API_URL")
+    if env_url:
+        return env_url.rstrip("/")
+    try:
+        secret_url = st.secrets.get("GRAPHRAG_API_URL")
+        if secret_url:
+            return str(secret_url).rstrip("/")
+    except Exception:
+        pass
+    return "http://127.0.0.1:8000"
 
 
 def get_api_url() -> str:
-    return st.session_state.get("api_url", DEFAULT_API_URL).rstrip("/")
+    return st.session_state.get("api_url", _resolve_default_api_url()).rstrip("/")
 
 
 def api_get(path: str, params: dict[str, Any] | None = None, timeout: float = 15.0) -> tuple[bool, Any]:
@@ -54,7 +64,7 @@ def render_sidebar_status() -> dict[str, Any] | None:
             key="api_url_input",
             help="URL of the running FastAPI backend server.",
         )
-        st.session_state["api_url"] = api_url.strip() or DEFAULT_API_URL
+        st.session_state["api_url"] = api_url.strip() or _resolve_default_api_url()
 
         ok, health = api_get("/health", timeout=4.0)
         if ok:
