@@ -47,7 +47,16 @@ def render() -> None:
                 f"Processed questions: **{eval_data.get('processed_questions', 0)} / {eval_data.get('dataset_questions', '?')}**"
             )
 
-            split_choice = st.radio("Dataset Split", ["Test Split (main_test.csv)", "All Questions (main_all.csv)"], horizontal=True)
+            has_test = bool(eval_data.get("main_test"))
+            default_idx = 0 if has_test else 1
+            split_choice = st.radio(
+                "Dataset Split",
+                ["Test Split (main_test.csv)", "All Questions (main_all.csv)"],
+                index=default_idx,
+                horizontal=True,
+            )
+            if not has_test:
+                st.caption("Showing `main_all.csv` because fewer than `dev_n=20` test-split questions have been evaluated so far.")
             rows = eval_data.get("main_test") if split_choice.startswith("Test") else eval_data.get("main_all")
             if rows:
                 df_main = pd.DataFrame(rows)

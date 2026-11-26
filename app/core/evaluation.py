@@ -365,9 +365,14 @@ def load_research_artifacts() -> dict:
 
     def _read_csv_records(filename: str):
         p = res_dir / filename
-        if not p.exists():
+        if not p.exists() or p.stat().st_size == 0:
             return None
-        df = _pd.read_csv(p)
+        try:
+            df = _pd.read_csv(p)
+        except _pd.errors.EmptyDataError:
+            return None
+        if df.empty:
+            return None
         return df.where(_pd.notnull(df), None).to_dict(orient="records")
 
     per_question = _read_csv_records("per_question.csv")
